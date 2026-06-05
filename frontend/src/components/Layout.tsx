@@ -5,6 +5,8 @@ import {
   BarChartOutlined,
   RiseOutlined,
   PieChartOutlined,
+  HistoryOutlined,
+  DashboardOutlined,
 } from '@ant-design/icons';
 import { useState } from 'react';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
@@ -42,6 +44,16 @@ const Layout = () => {
       key: '/statistics',
       icon: <PieChartOutlined />,
       label: '统计分析',
+    },
+    {
+      key: '/session-review',
+      icon: <HistoryOutlined />,
+      label: '练习会话复盘',
+    },
+    {
+      key: '/tuning-decision',
+      icon: <DashboardOutlined />,
+      label: '调校决策面板',
     },
   ];
 

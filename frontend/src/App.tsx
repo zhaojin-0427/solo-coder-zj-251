@@ -7,6 +7,8 @@ import TuningSetups from './pages/TuningSetups';
 import Comparison from './pages/Comparison';
 import Progress from './pages/Progress';
 import Statistics from './pages/Statistics';
+import SessionReview from './pages/SessionReview';
+import TuningDecision from './pages/TuningDecision';
 
 function App() {
   return (
@@ -28,6 +30,8 @@ function App() {
             <Route path="comparison" element={<Comparison />} />
             <Route path="progress" element={<Progress />} />
             <Route path="statistics" element={<Statistics />} />
+            <Route path="session-review" element={<SessionReview />} />
+            <Route path="tuning-decision" element={<TuningDecision />} />
           </Route>
         </Routes>
       </BrowserRouter>

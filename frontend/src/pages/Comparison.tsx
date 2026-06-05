@@ -12,12 +12,21 @@ import {
   Tag,
   Button,
   Empty,
+  Descriptions,
+  Progress,
+  List,
+  Divider,
+  Badge,
 } from 'antd';
 import {
   BarChartOutlined,
   ThunderboltOutlined,
   RiseOutlined,
   CheckCircleOutlined,
+  WarningOutlined,
+  CloseCircleOutlined,
+  InfoCircleOutlined,
+  ExperimentOutlined,
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import ReactECharts from 'echarts-for-react';
@@ -28,6 +37,8 @@ import type {
   KartModel,
   TuningComparison,
   RecommendedSetup,
+  SetupComparisonWithReason,
+  RecommendedSetupWithReason,
 } from '../types';
 
 const { Title, Text } = Typography;
@@ -42,6 +53,9 @@ const Comparison = () => {
   const [selectedSetups, setSelectedSetups] = useState<number[]>([]);
   const [comparisonData, setComparisonData] = useState<TuningComparison[]>([]);
   const [recommendedSetups, setRecommendedSetups] = useState<RecommendedSetup[]>([]);
+  const [recommendedSetupsWithReason, setRecommendedSetupsWithReason] = useState<RecommendedSetupWithReason[]>([]);
+  const [compareDataWithReason, setCompareDataWithReason] = useState<SetupComparisonWithReason[]>([]);
+  const [showReason, setShowReason] = useState(true);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -68,6 +82,10 @@ const Comparison = () => {
       analysisApi
         .getRecommendedSetup(selectedTrack, selectedKartModel)
         .then((res) => setRecommendedSetups(res.data));
+
+      analysisApi
+        .getRecommendedSetupWithReason(selectedTrack, selectedKartModel)
+        .then((res) => setRecommendedSetupsWithReason(res.data));
     }
   }, [selectedTrack, selectedKartModel]);
 
@@ -78,12 +96,19 @@ const Comparison = () => {
         .compareTuningSetups(selectedTrack, selectedSetups)
         .then((res) => {
           setComparisonData(res.data);
+        });
+
+      analysisApi
+        .compareTuningSetupsWithReason(selectedTrack, selectedSetups)
+        .then((res) => {
+          setCompareDataWithReason(res.data);
         })
         .finally(() => {
           setLoading(false);
         });
     } else {
       setComparisonData([]);
+      setCompareDataWithReason([]);
     }
   }, [selectedTrack, selectedSetups]);
 
@@ -259,6 +284,218 @@ const Comparison = () => {
       render: (fuel?: number) => (fuel ? `${fuel.toFixed(2)}L` : '-'),
     },
   ];
+
+  const renderReasonCards = () => {
+    if (recommendedSetupsWithReason.length === 0) return null;
+
+    return recommendedSetupsWithReason.map((setup, index) => (
+      <Card
+        key={setup.setup_id}
+        type="inner"
+        title={
+          <Space>
+            <Tag color={index === 0 ? 'gold' : 'blue'} icon={<ThunderboltOutlined />}>
+              推荐 {index + 1}
+            </Tag>
+            <Text strong>{setup.setup_name}</Text>
+          </Space>
+        }
+        style={{ marginBottom: 16 }}
+      >
+        <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
+          <Row gutter={16}>
+            <Col span={6}>
+              <Statistic
+                title="平均最快圈速"
+                value={setup.avg_best_lap}
+                precision={3}
+                suffix="s"
+                valueStyle={{ color: '#52c41a' }}
+              />
+            </Col>
+            <Col span={6}>
+              <Statistic
+                title="性能提升"
+                value={setup.improvement_percent}
+                precision={1}
+                suffix="%"
+                prefix={<RiseOutlined />}
+                valueStyle={{ color: setup.improvement_percent > 0 ? '#52c41a' : '#ff4d4f' }}
+              />
+            </Col>
+            <Col span={6}>
+              <Statistic
+                title="置信度"
+                value={setup.confidence * 100}
+                precision={0}
+                suffix="%"
+                valueStyle={{ color: '#1890ff' }}
+              />
+            </Col>
+            <Col span={6}>
+              <Statistic
+                title="样本量"
+                value={setup.sample_size}
+                suffix="次"
+                prefix={<ExperimentOutlined />}
+              />
+            </Col>
+          </Row>
+
+          <Divider style={{ margin: '12px 0' }} />
+
+          <Row gutter={16}>
+            <Col span={8}>
+              <Card size="small" title={<span><CheckCircleOutlined style={{ color: '#52c41a' }} /> 核心优势</span>}>
+                <List
+                  size="small"
+                  dataSource={setup.key_benefits}
+                  renderItem={(item) => (
+                    <List.Item>
+                      <Text type="success">{item}</Text>
+                    </List.Item>
+                  )}
+                />
+              </Card>
+            </Col>
+            <Col span={8}>
+              <Card size="small" title={<span><InfoCircleOutlined style={{ color: '#1890ff' }} /> 适用条件</span>}>
+                <Space orientation="vertical" size="small" style={{ width: '100%' }}>
+                  <div>
+                    <Text type="secondary">赛道状态：</Text>
+                    {setup.applicable_track_conditions.map(c => (
+                      <Tag key={c} color="blue">{c}</Tag>
+                    ))}
+                  </div>
+                  <div>
+                    <Text type="secondary">天气：</Text>
+                    {setup.applicable_weather.map(w => (
+                      <Tag key={w} color="green">{w}</Tag>
+                    ))}
+                  </div>
+                  <div>
+                    <Text type="secondary">时段：</Text>
+                    {setup.applicable_time_periods.slice(0, 3).map(t => (
+                      <Tag key={t} color="orange">{t}</Tag>
+                    ))}
+                  </div>
+                </Space>
+              </Card>
+            </Col>
+            <Col span={8}>
+              <Card size="small" title={<span><WarningOutlined style={{ color: '#faad14' }} /> 风险提示</span>}>
+                <List
+                  size="small"
+                  dataSource={setup.risk_warnings}
+                  renderItem={(item) => (
+                    <List.Item>
+                      <Text type="warning">{item}</Text>
+                    </List.Item>
+                  )}
+                />
+                {setup.contraindications.length > 0 && (
+                  <>
+                    <Divider style={{ margin: '8px 0' }} />
+                    <Text type="danger" strong>
+                      <CloseCircleOutlined /> 不推荐情况：
+                    </Text>
+                    <List
+                      size="small"
+                      dataSource={setup.contraindications}
+                      renderItem={(item) => (
+                        <List.Item>
+                          <Text type="danger">{item}</Text>
+                        </List.Item>
+                      )}
+                    />
+                  </>
+                )}
+              </Card>
+            </Col>
+          </Row>
+        </Space>
+      </Card>
+    ));
+  };
+
+  const renderCompareWithReason = () => {
+    if (compareDataWithReason.length === 0) return null;
+
+    return (
+      <Card
+        title={
+          <Space>
+            <span>对比分析与推荐理由</span>
+            <Button type="link" size="small" onClick={() => setShowReason(!showReason)}>
+              {showReason ? '收起' : '展开'}
+            </Button>
+          </Space>
+        }
+      >
+        {showReason && (
+          <Row gutter={16}>
+            {compareDataWithReason.map((item, index) => (
+              <Col span={24} key={item.setup_id}>
+                <Card
+                  type="inner"
+                  style={{ marginBottom: 16, background: index === 0 ? '#f6ffed' : undefined }}
+                  title={
+                    <Space>
+                      <Badge.Ribbon text={index === 0 ? '推荐' : null} color="gold">
+                        <Text strong={index === 0}>
+                          {index + 1}. {item.setup_name}
+                        </Text>
+                      </Badge.Ribbon>
+                      <Tag color="blue">样本量: {item.sample_size}</Tag>
+                      <Tag color="gold">综合评分: {item.overall_score.toFixed(1)}</Tag>
+                    </Space>
+                  }
+                >
+                  <Row gutter={16}>
+                    <Col span={8}>
+                      <Card size="small" title={<span><CheckCircleOutlined style={{ color: '#52c41a' }} /> 适用条件</span>}>
+                        <List
+                          size="small"
+                          dataSource={item.applicable_conditions}
+                          renderItem={(c) => <List.Item>{c}</List.Item>}
+                        />
+                      </Card>
+                    </Col>
+                    <Col span={8}>
+                      <Card size="small" title={<span><WarningOutlined style={{ color: '#faad14' }} /> 风险提示</span>}>
+                        {item.risk_warnings.length > 0 ? (
+                          <List
+                            size="small"
+                            dataSource={item.risk_warnings}
+                            renderItem={(c) => <List.Item><Text type="warning">{c}</Text></List.Item>}
+                          />
+                        ) : (
+                          <Empty description="无风险提示" image={null} style={{ padding: '12px 0' }} />
+                        )}
+                      </Card>
+                    </Col>
+                    <Col span={8}>
+                      <Card size="small" title={<span><CloseCircleOutlined style={{ color: '#ff4d4f' }} /> 不推荐原因</span>}>
+                        {item.not_recommended_reasons.length > 0 ? (
+                          <List
+                            size="small"
+                            dataSource={item.not_recommended_reasons}
+                            renderItem={(c) => <List.Item><Text type="danger">{c}</Text></List.Item>}
+                          />
+                        ) : (
+                          <Empty description="无不推荐原因" image={null} style={{ padding: '12px 0' }} />
+                        )}
+                      </Card>
+                    </Col>
+                  </Row>
+                </Card>
+              </Col>
+            ))}
+          </Row>
+        )}
+      </Card>
+    );
+  };
 
   return (
     <div>
@@ -442,6 +679,12 @@ const Comparison = () => {
                 </Space>
               }
             />
+          </Card>
+        )}
+
+        {recommendedSetupsWithReason.length > 0 && (
+          <Card title="推荐方案详解（含样本量、适用条件、风险提示、不推荐原因）">
+            {renderReasonCards()}
           </Card>
         )}
       </Space>

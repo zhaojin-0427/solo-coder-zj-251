@@ -14,6 +14,19 @@ import type {
   UtilizationItem,
   PopularSetup,
   DriverProgress,
+  TireBatch,
+  VehicleFault,
+  TuningChangeHistory,
+  LapDetail,
+  PracticeSession,
+  PracticeSessionWithDetails,
+  SessionAggregateItem,
+  SetupComparisonWithReason,
+  RecommendedSetupWithReason,
+  SetupDiff,
+  SetupStabilityComparison,
+  PracticeSessionCreate,
+  LapDetailCreate,
 } from '../types';
 
 const API_BASE_URL = 'http://localhost:9602';
@@ -58,6 +71,50 @@ export const lapRecordApi = {
     api.post<LapRecord>('/lap-records/', data),
 };
 
+export const tireBatchApi = {
+  getTireBatches: () => api.get<TireBatch[]>('/tire-batches/'),
+  getTireBatch: (id: number) => api.get<TireBatch>(`/tire-batches/${id}`),
+  createTireBatch: (data: Omit<TireBatch, 'id' | 'created_at'>) =>
+    api.post<TireBatch>('/tire-batches/', data),
+};
+
+export const vehicleFaultApi = {
+  getVehicleFaults: (params?: { kart_model_id?: number; practice_session_id?: number }) =>
+    api.get<VehicleFault[]>('/vehicle-faults/', { params }),
+  createVehicleFault: (data: Omit<VehicleFault, 'id' | 'created_at'>) =>
+    api.post<VehicleFault>('/vehicle-faults/', data),
+  resolveFault: (id: number, resolution_notes?: string) =>
+    api.put(`/vehicle-faults/${id}/resolve`, null, { params: { resolution_notes } }),
+};
+
+export const tuningChangeHistoryApi = {
+  getTuningChangeHistories: (params?: { practice_session_id?: number; tuning_setup_id?: number }) =>
+    api.get<TuningChangeHistory[]>('/tuning-change-histories/', { params }),
+  createTuningChangeHistory: (data: Omit<TuningChangeHistory, 'id' | 'created_at'>) =>
+    api.post<TuningChangeHistory>('/tuning-change-histories/', data),
+};
+
+export const lapDetailApi = {
+  getLapDetails: (params?: { practice_session_id?: number }) =>
+    api.get<LapDetail[]>('/lap-details/', { params }),
+  createLapDetail: (data: LapDetailCreate) =>
+    api.post<LapDetail>('/lap-details/', data),
+  markAbnormal: (id: number, is_abnormal: boolean, abnormal_reason?: string) =>
+    api.put(`/lap-details/${id}/mark-abnormal`, null, { params: { is_abnormal, abnormal_reason } }),
+};
+
+export const practiceSessionApi = {
+  getPracticeSessions: (params?: { driver_id?: number; track_id?: number; kart_model_id?: number }) =>
+    api.get<PracticeSession[]>('/practice-sessions/', { params }),
+  getPracticeSessionsDetailed: (params?: { driver_id?: number; track_id?: number; kart_model_id?: number }) =>
+    api.get<PracticeSessionWithDetails[]>('/practice-sessions/detailed/', { params }),
+  getPracticeSession: (id: number) => api.get<PracticeSession>(`/practice-sessions/${id}`),
+  createPracticeSession: (data: PracticeSessionCreate) =>
+    api.post<PracticeSession>('/practice-sessions/', data),
+  updatePracticeSession: (id: number, data: Partial<PracticeSessionCreate>) =>
+    api.put<PracticeSession>(`/practice-sessions/${id}`, data),
+};
+
 export const analysisApi = {
   getLeaderboard: (trackId: number, limit?: number) =>
     api.get<LeaderboardItem[]>(`/leaderboard/${trackId}`, { params: { limit } }),
@@ -81,6 +138,34 @@ export const analysisApi = {
   getDriverProgress: (driverId: number, trackId?: number) =>
     api.get<DriverProgress | { message: string }>(`/analysis/driver-progress/${driverId}`, {
       params: { track_id: trackId },
+    }),
+  getSessionAggregates: (groupBy: string, params?: {
+    track_id?: number;
+    kart_model_id?: number;
+    driver_id?: number;
+    weather_condition?: string;
+    time_of_day?: string;
+    start_date?: string;
+    end_date?: string;
+  }) =>
+    api.get<SessionAggregateItem[]>('/analysis/session-aggregates/', {
+      params: { group_by: groupBy, ...params },
+    }),
+  compareTuningSetupsWithReason: (trackId: number, setupIds: number[]) =>
+    api.get<SetupComparisonWithReason[]>('/analysis/compare-tuning-with-reason/', {
+      params: { track_id: trackId, setup_ids: setupIds.join(',') },
+    }),
+  getRecommendedSetupWithReason: (trackId: number, kartModelId: number) =>
+    api.get<RecommendedSetupWithReason[]>('/analysis/recommended-setup-with-reason/', {
+      params: { track_id: trackId, kart_model_id: kartModelId },
+    }),
+  getSetupDiff: (setup1Id: number, setup2Id: number) =>
+    api.get<SetupDiff[]>('/analysis/setup-diff/', {
+      params: { setup1_id: setup1Id, setup2_id: setup2Id },
+    }),
+  getSetupStabilityComparison: (setup1Id: number, setup2Id: number, trackId: number) =>
+    api.get<SetupStabilityComparison | { message: string }>('/analysis/setup-stability-comparison/', {
+      params: { setup1_id: setup1Id, setup2_id: setup2Id, track_id: trackId },
     }),
 };
 
