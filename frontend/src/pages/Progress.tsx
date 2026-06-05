@@ -135,7 +135,6 @@ const Progress = () => {
 
     const bestTimes = progress.history.map((h) => h.best_lap);
     const minTime = Math.min(...bestTimes);
-    const maxTime = Math.max(...bestTimes);
     const bucketSize = 0.5;
     const buckets: Record<string, number> = {};
 

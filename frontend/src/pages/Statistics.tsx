@@ -80,7 +80,7 @@ const Statistics = () => {
 
     const colors = ['#1890ff', '#52c41a', '#faad14', '#722ed1'];
 
-    const boxData = lapDistribution.map((item, index) => {
+    const boxData = lapDistribution.map((item) => {
       const times = item.lap_times;
       const sorted = [...times].sort((a, b) => a - b);
       const n = sorted.length;
@@ -221,12 +221,12 @@ const Statistics = () => {
         {
           type: 'value',
           name: '磨损 %',
-          position: 'left',
+          position: 'left' as const,
         },
         {
           type: 'value',
           name: '次数',
-          position: 'right',
+          position: 'right' as const,
         },
       ],
       series: [
@@ -269,10 +269,11 @@ const Statistics = () => {
       tooltip: {
         trigger: 'axis',
         formatter: (params: any) => {
-          const hour = params[0].axisValue;
+          const axisValue = params[0].axisValue as string;
+          const hourNum = parseInt(axisValue.split(':')[0], 10);
           const count = params[0].value;
           const rate = ((count / maxCount) * 100).toFixed(0);
-          return `<div>${hour}:00 - ${hour + 1}:00</div>
+          return `<div>${hourNum}:00 - ${hourNum + 1}:00</div>
                   <div>场次: ${count}</div>
                   <div>利用率: ${rate}%</div>`;
         },

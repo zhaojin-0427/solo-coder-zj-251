@@ -222,7 +222,7 @@ const TuningSetups = () => {
 
           {popularSetups.length > 0 && (
             <>
-              <Divider orientation="left">热门调校组合</Divider>
+              <Divider titlePlacement="left">热门调校组合</Divider>
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 {popularSetups.slice(0, 5).map((setup, index) => (
                   <Col span={8} key={setup.setup_id}>
@@ -244,7 +244,7 @@ const TuningSetups = () => {
                   </Col>
                 ))}
               </Row>
-              <Divider orientation="left">全部方案</Divider>
+              <Divider titlePlacement="left">全部方案</Divider>
             </>
           )}
 
@@ -314,7 +314,7 @@ const TuningSetups = () => {
             <Input placeholder="例如：干燥赛道高速调校" />
           </Form.Item>
 
-          <Divider orientation="left">胎压设置 (bar)</Divider>
+          <Divider titlePlacement="left">胎压设置 (bar)</Divider>
           <Row gutter={16}>
             <Col span={6}>
               <Form.Item
@@ -354,7 +354,7 @@ const TuningSetups = () => {
             </Col>
           </Row>
 
-          <Divider orientation="left">底盘设置</Divider>
+          <Divider titlePlacement="left">底盘设置</Divider>
           <Row gutter={16}>
             <Col span={8}>
               <Form.Item
