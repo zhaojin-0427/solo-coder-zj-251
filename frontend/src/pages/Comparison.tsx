@@ -12,8 +12,6 @@ import {
   Tag,
   Button,
   Empty,
-  Descriptions,
-  Progress,
   List,
   Divider,
   Badge,
@@ -666,6 +664,8 @@ const Comparison = () => {
                 pagination={false}
               />
             </Card>
+
+            {renderCompareWithReason()}
           </>
         ) : (
           <Card>

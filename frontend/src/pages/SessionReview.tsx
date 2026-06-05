@@ -20,14 +20,11 @@ import {
   Descriptions,
   Empty,
   Tooltip,
-  Popconfirm,
 } from 'antd';
 import {
   FileTextOutlined,
   PlusOutlined,
   WarningOutlined,
-  CheckCircleOutlined,
-  EditOutlined,
   EyeOutlined,
   ExclamationCircleOutlined,
   BarChartOutlined,
@@ -54,20 +51,24 @@ import type {
   TuningChangeHistory,
   SessionAggregateItem,
   LapDetailCreate,
+  Driver,
+  Track,
+  KartModel,
+  TuningSetup,
+  TireBatch,
 } from '../types';
 
-const { Title, Text, Paragraph } = Typography;
+const { Title, Text } = Typography;
 const { Option } = Select;
-const { RangePicker } = DatePicker;
 const { TextArea } = Input;
 
 const SessionReview = () => {
   const [sessions, setSessions] = useState<PracticeSessionWithDetails[]>([]);
-  const [drivers, setDrivers] = useState([]);
-  const [tracks, setTracks] = useState([]);
-  const [kartModels, setKartModels] = useState([]);
-  const [setups, setSetups] = useState([]);
-  const [tireBatches, setTireBatches] = useState([]);
+  const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [tracks, setTracks] = useState<Track[]>([]);
+  const [kartModels, setKartModels] = useState<KartModel[]>([]);
+  const [setups, setSetups] = useState<TuningSetup[]>([]);
+  const [tireBatches, setTireBatches] = useState<TireBatch[]>([]);
   const [selectedDriver, setSelectedDriver] = useState<number | null>(null);
   const [selectedTrack, setSelectedTrack] = useState<number | null>(null);
   const [selectedKartModel, setSelectedKartModel] = useState<number | null>(null);
@@ -81,8 +82,14 @@ const SessionReview = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isLapEntryModalOpen, setIsLapEntryModalOpen] = useState(false);
   const [isAggregateModalOpen, setIsAggregateModalOpen] = useState(false);
+  const [isAbnormalModalOpen, setIsAbnormalModalOpen] = useState(false);
+  const [abnormalTargetId, setAbnormalTargetId] = useState<number | null>(null);
+  const [isResolveFaultModalOpen, setIsResolveFaultModalOpen] = useState(false);
+  const [resolveFaultTargetId, setResolveFaultTargetId] = useState<number | null>(null);
   const [form] = Form.useForm();
   const [lapForm] = Form.useForm();
+  const [abnormalForm] = Form.useForm();
+  const [resolveFaultForm] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [createLoading, setCreateLoading] = useState(false);
 
@@ -224,37 +231,51 @@ const SessionReview = () => {
     }
   };
 
-  const handleResolveFault = async (faultId: number) => {
-    Modal.confirm({
-      title: '确认解决故障',
-      icon: <CheckCircleOutlined />,
-      content: (
-        <Form>
-          <Form.Item name="resolution_notes" label="解决说明">
-            <TextArea rows={3} placeholder="请输入解决说明" />
-          </Form.Item>
-        </Form>
-      ),
-      onOk: async () => {
-        try {
-          const form = Modal?.instance?.contextHolder?.props?.children?.props?.form;
-          const values = form?.getFieldsValue();
-          await vehicleFaultApi.resolveFault(faultId, values?.resolution_notes);
-          message.success('故障已标记为已解决');
-          if (selectedSession) {
-            loadSessionDetails(selectedSession.id);
-          }
-        } catch (error) {
-          message.error('操作失败');
+  const handleOpenAbnormalModal = (detailId: number) => {
+    setAbnormalTargetId(detailId);
+    abnormalForm.resetFields();
+    setIsAbnormalModalOpen(true);
+  };
+
+  const handleConfirmAbnormal = async () => {
+    try {
+      const values = await abnormalForm.validateFields();
+      if (abnormalTargetId !== null) {
+        await handleMarkAbnormal(abnormalTargetId, true, values.reason);
+        setIsAbnormalModalOpen(false);
+        setAbnormalTargetId(null);
+      }
+    } catch (error) {
+      message.error('标记失败');
+    }
+  };
+
+  const handleResolveFault = (faultId: number) => {
+    setResolveFaultTargetId(faultId);
+    resolveFaultForm.resetFields();
+    setIsResolveFaultModalOpen(true);
+  };
+
+  const handleConfirmResolveFault = async () => {
+    try {
+      const values = await resolveFaultForm.validateFields();
+      if (resolveFaultTargetId !== null) {
+        await vehicleFaultApi.resolveFault(resolveFaultTargetId, values.resolution_notes);
+        message.success('故障已标记为已解决');
+        if (selectedSession) {
+          loadSessionDetails(selectedSession.id);
         }
-      },
-    });
+        setIsResolveFaultModalOpen(false);
+        setResolveFaultTargetId(null);
+      }
+    } catch (error) {
+      message.error('操作失败');
+    }
   };
 
   const getLapTimeChart = () => {
     if (lapDetails.length === 0) return {};
 
-    const validLaps = lapDetails.filter(d => !d.is_abnormal);
     const lapNumbers = lapDetails.map(d => `L${d.lap_number}`);
     const lapTimes = lapDetails.map(d => d.lap_time);
 
@@ -616,32 +637,13 @@ const SessionReview = () => {
           checked={isAbnormal}
           onChange={(checked) => {
             if (checked) {
-              Modal.confirm({
-              title: '标记为异常圈',
-              content: (
-                <Form>
-                  <Form.Item name="reason" label="异常原因" required>
-                    <Select placeholder="请选择异常原因">
-                      <Option value="堵车">堵车</Option>
-                      <Option value="失误冲出赛道">失误冲出赛道</Option>
-                      <Option value="引擎故障">引擎故障</Option>
-                      <Option value="轮胎抱死">轮胎抱死</Option>
-                      <Option value="其他">其他</Option>
-                    </Select>
-                  </Form.Item>
-                </Form>
-              ),
-              onOk: async () => {
-                const form = Modal?.instance?.context?.children?.props?.form;
-                const values = form?.getFieldsValue();
-                await handleMarkAbnormal(record.id, true, values?.reason);
-              },
-            });
-          } else {
-            handleMarkAbnormal(record.id, false);
-          }
-        }}
-      />),
+              handleOpenAbnormalModal(record.id);
+            } else {
+              handleMarkAbnormal(record.id, false);
+            }
+          }}
+        />
+      ),
       width: 100,
     },
     {
@@ -1204,6 +1206,52 @@ const SessionReview = () => {
             </Card>
           )}
         </Space>
+      </Modal>
+
+      <Modal
+        title="标记为异常圈"
+        open={isAbnormalModalOpen}
+        onCancel={() => {
+          setIsAbnormalModalOpen(false);
+          setAbnormalTargetId(null);
+        }}
+        onOk={handleConfirmAbnormal}
+        okText="确认标记"
+        cancelText="取消"
+      >
+        <Form form={abnormalForm} layout="vertical">
+          <Form.Item
+            name="reason"
+            label="异常原因"
+            rules={[{ required: true, message: '请选择异常原因' }]}
+          >
+            <Select placeholder="请选择异常原因">
+              <Option value="堵车">堵车</Option>
+              <Option value="失误冲出赛道">失误冲出赛道</Option>
+              <Option value="引擎故障">引擎故障</Option>
+              <Option value="轮胎抱死">轮胎抱死</Option>
+              <Option value="其他">其他</Option>
+            </Select>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title="确认解决故障"
+        open={isResolveFaultModalOpen}
+        onCancel={() => {
+          setIsResolveFaultModalOpen(false);
+          setResolveFaultTargetId(null);
+        }}
+        onOk={handleConfirmResolveFault}
+        okText="确认解决"
+        cancelText="取消"
+      >
+        <Form form={resolveFaultForm} layout="vertical">
+          <Form.Item name="resolution_notes" label="解决说明">
+            <TextArea rows={3} placeholder="请输入解决说明" />
+          </Form.Item>
+        </Form>
       </Modal>
     </div>
   );

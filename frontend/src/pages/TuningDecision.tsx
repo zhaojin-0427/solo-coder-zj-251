@@ -51,7 +51,7 @@ import type {
   SetupStabilityComparison,
 } from '../types';
 
-const { Title, Text, Paragraph } = Typography;
+const { Title, Text } = Typography;
 const { Option } = Select;
 
 const TuningDecision = () => {
@@ -83,6 +83,15 @@ const TuningDecision = () => {
       }
     });
   }, []);
+
+  useEffect(() => {
+    setSelectedSetups([]);
+    setCompareData([]);
+    setSetup1Id(null);
+    setSetup2Id(null);
+    setSetupDiff([]);
+    setStabilityComparison(null);
+  }, [selectedKartModel]);
 
   useEffect(() => {
     if (selectedTrack && selectedKartModel) {

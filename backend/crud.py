@@ -601,8 +601,10 @@ def get_session_aggregates(db: Session, group_by: str, track_id: Optional[int] =
         func.avg(models.PracticeSession.best_lap_time).label('avg_best_lap_time'),
         func.avg(models.PracticeSession.avg_lap_time).label('avg_avg_lap_time'),
         func.avg(models.PracticeSession.lap_time_std).label('avg_lap_std'),
-        func.avg(models.PracticeSession.tire_wear_front_end - models.PracticeSession.tire_wear_front_start).label('avg_tire_wear_front'),
-        func.avg(models.PracticeSession.tire_wear_rear_end - models.PracticeSession.tire_wear_rear_start).label('avg_tire_wear_rear'),
+        func.avg(models.PracticeSession.tire_wear_front_start).label('avg_front_start'),
+        func.avg(models.PracticeSession.tire_wear_front_end).label('avg_front_end'),
+        func.avg(models.PracticeSession.tire_wear_rear_start).label('avg_rear_start'),
+        func.avg(models.PracticeSession.tire_wear_rear_end).label('avg_rear_end'),
         func.avg(models.PracticeSession.fuel_used).label('avg_fuel_used'),
         func.avg(models.PracticeSession.vehicle_utilization).label('avg_utilization'),
     )
@@ -642,6 +644,13 @@ def get_session_aggregates(db: Session, group_by: str, track_id: Optional[int] =
         total_laps_count = abnormal_result.total_laps or 1
         abnormal_count = abnormal_result.abnormal_count or 0
         abnormal_rate = abnormal_count / total_laps_count if total_laps_count > 0 else 0
+
+        front_start = r.avg_front_start or 0
+        front_end = r.avg_front_end or 0
+        rear_start = r.avg_rear_start or 0
+        rear_end = r.avg_rear_end or 0
+        avg_front_wear = max(0.0, abs(front_end - front_start))
+        avg_rear_wear = max(0.0, abs(rear_end - rear_start))
         
         output.append(schemas.SessionAggregateItem(
             group_key=group_by,
@@ -651,8 +660,8 @@ def get_session_aggregates(db: Session, group_by: str, track_id: Optional[int] =
             avg_best_lap_time=r.avg_best_lap_time or 0,
             avg_avg_lap_time=r.avg_avg_lap_time or 0,
             avg_lap_std=r.avg_lap_std or 0,
-            avg_tire_wear_front=r.avg_tire_wear_front or 0,
-            avg_tire_wear_rear=r.avg_tire_wear_rear or 0,
+            avg_tire_wear_front=avg_front_wear,
+            avg_tire_wear_rear=avg_rear_wear,
             avg_fuel_used=r.avg_fuel_used or 0,
             avg_utilization=r.avg_utilization or 0,
             abnormal_lap_rate=abnormal_rate
